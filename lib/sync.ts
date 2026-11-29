@@ -33,6 +33,13 @@ async function executar(): Promise<SyncInfo> {
   const porNumero = new Map(salvos.map((r) => [r.numero, r]));
   const info: SyncInfo = { gravados: [], pendentes: [], fonte: null, avisos: [], erros: [], ms: 0 };
 
+  // Nada a buscar: todo concurso já sorteado está completo no banco (o próximo
+  // só entra em jogo na hora do sorteio). Evita 4 fetches externos por execução.
+  if (!concursos.some((n) => jaSorteado(n) && !resultadoCompleto(porNumero.get(n)))) {
+    info.ms = Date.now() - t0;
+    return info;
+  }
+
   const gravar = async (r: Resultado) => {
     if (!concursos.includes(r.numero)) return;
     const atual = porNumero.get(r.numero);
